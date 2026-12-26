@@ -1,0 +1,93 @@
+{
+  "name": "@tradejs/plugin-indicatorts",
+  "version": "0.1.0",
+  "description": "Plot the 14-bar Williams %R oscillator on TradeJS charts with Indicator TS.",
+  "type": "module",
+  "packageManager": "yarn@4.13.0",
+  "engines": {
+    "node": "24.x"
+  },
+  "keywords": [
+    "tradejs",
+    "indicatorts",
+    "typescript",
+    "market-data"
+  ],
+  "homepage": "https://tradejs.dev/marketplace/indicatorts",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/TradeJS-Dev/TradeJS-Plugin-IndicatorTS.git"
+  },
+  "bugs": {
+    "url": "https://github.com/TradeJS-Dev/TradeJS-Plugin-IndicatorTS/issues"
+  },
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.ru.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    }
+  },
+  "sideEffects": false,
+  "dependencies": {
+    "indicatorts": "2.6.2"
+  },
+  "peerDependencies": {
+    "@tradejs/core": "^3.1.30",
+    "@tradejs/types": "^3.1.30"
+  },
+  "devDependencies": {
+    "@tradejs/core": "^3.1.30",
+    "@tradejs/types": "^3.1.30",
+    "@types/node": "^24",
+    "prettier": "^3.6.2",
+    "tsup": "^8.5.1",
+    "typescript": "^5.9.2"
+  },
+  "scripts": {
+    "build": "tsup src/index.ts --format esm,cjs --target node24 --dts --clean",
+    "test": "node --test --test-concurrency=1 test/*.test.mjs",
+    "typecheck": "tsc --noEmit",
+    "prepack": "yarn build",
+    "prettify": "prettier --write .",
+    "format:check": "prettier --check .",
+    "checks": "yarn format:check && yarn typecheck && yarn build && yarn test"
+  },
+  "license": "MIT",
+  "author": "aleksnick (https://github.com/aleksnick)",
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "prettier": {
+    "singleQuote": true
+  },
+  "tradejsMarketplace": {
+    "name": "Indicator TS",
+    "kind": "indicators",
+    "summary": {
+      "en": "Plot the 14-bar Williams %R oscillator on TradeJS charts with Indicator TS.",
+      "ru": "Выводит осциллятор Williams %R за 14 свечей в отдельной области графика TradeJS."
+    },
+    "detail": {
+      "en": "The first point appears on the 14th candle. Each value uses only the last 14 highs, lows and closes. A flat window produces −50, the library’s neutral value.",
+      "ru": "Первая точка появляется на 14-й свече. Для каждой точки используются только максимумы, минимумы и цены закрытия последних 14 свечей. При постоянной цене библиотека возвращает −50."
+    },
+    "instructions": {
+      "en": "Enable Indicator TS · Williams %R (14) in the chart menu. This standalone check prints −25.",
+      "ru": "В меню графика включите Indicator TS · Williams %R (14). Этот пример выводит −25."
+    },
+    "example": "node --input-type=module <<'JS'\nimport { williamsR } from '@tradejs/plugin-indicatorts';\nconst bars = Array.from({length: 14}, () => ({high: 120, low: 100, close: 115}));\nconsole.log(williamsR(bars));\nJS",
+    "limit": {
+      "en": "The lines at −20 and −80 are visual references. This indicator never submits orders. The caller supplies candles in chronological order.",
+      "ru": "Линии −20 и −80 служат ориентирами. Индикатор не выставляет заявки. Передавайте свечи в хронологическом порядке."
+    }
+  }
+}
