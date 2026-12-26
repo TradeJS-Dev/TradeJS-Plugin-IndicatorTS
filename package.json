@@ -1,6 +1,6 @@
 {
   "name": "@tradejs/plugin-indicatorts",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Plot the 14-bar Williams %R oscillator on TradeJS charts with Indicator TS.",
   "type": "module",
   "packageManager": "yarn@4.13.0",
