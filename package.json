@@ -1,6 +1,6 @@
 {
   "name": "@tradejs/plugin-indicatorts",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Nine technical indicators for TradeJS charts and 11 decision-time inputs for compatible AI gates.",
   "type": "module",
   "packageManager": "yarn@4.13.0",
