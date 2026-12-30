@@ -4,6 +4,10 @@
 
 Plot the 14-bar Williams %R oscillator on TradeJS charts with Indicator TS. The first point appears on the 14th candle. Each value uses only the last 14 highs, lows and closes. A flat window produces −50, the library’s neutral value.
 
+> **[Trading risks](https://docs.tradejs.dev/introduction/trading-risks)**
+>
+> Indicator values are not investment advice. The plugin places no orders. Trading can result in losses.
+
 ## Installation
 
 Node.js 24 · TradeJS 3.1.30
