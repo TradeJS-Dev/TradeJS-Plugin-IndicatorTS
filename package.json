@@ -1,7 +1,7 @@
 {
   "name": "@tradejs/plugin-indicatorts",
   "version": "0.1.1",
-  "description": "Plot the 14-bar Williams %R oscillator on TradeJS charts with Indicator TS.",
+  "description": "Nine technical indicators for TradeJS charts and 11 decision-time inputs for compatible AI gates.",
   "type": "module",
   "packageManager": "yarn@4.13.0",
   "engines": {
@@ -53,6 +53,7 @@
   },
   "scripts": {
     "build": "tsup src/index.ts --format esm,cjs --target node24 --dts --clean",
+    "benchmark": "node scripts/benchmark.mjs",
     "test": "node --test --test-concurrency=1 test/*.test.mjs",
     "typecheck": "tsc --noEmit",
     "prepack": "yarn build",
@@ -73,21 +74,21 @@
     "name": "Indicator TS",
     "kind": "indicators",
     "summary": {
-      "en": "Plot the 14-bar Williams %R oscillator on TradeJS charts with Indicator TS.",
-      "ru": "Выводит осциллятор Williams %R за 14 свечей в отдельной области графика TradeJS."
+      "en": "Nine technical indicators for TradeJS charts and 11 decision-time inputs for compatible AI gates.",
+      "ru": "Девять индикаторов для графиков TradeJS и 11 признаков для совместимых фильтров ИИ."
     },
     "detail": {
-      "en": "The first point appears on the 14th candle. Each value uses only the last 14 highs, lows and closes. A flat window produces −50, the library’s neutral value.",
-      "ru": "Первая точка появляется на 14-й свече. Для каждой точки используются только максимумы, минимумы и цены закрытия последних 14 свечей. При постоянной цене библиотека возвращает −50."
+      "en": "KAMA and Chandelier Exit overlay the candles. The two Vortex lines share a pane. Williams %R, CHOP, CMF, Ulcer Index, Connors RSI and Schaff Trend Cycle each have their own pane.",
+      "ru": "KAMA и Chandelier Exit накладываются на свечи. Обе линии Vortex видны на одной панели. У Williams %R, CHOP, CMF, Ulcer Index, Connors RSI и Schaff Trend Cycle свои панели."
     },
     "instructions": {
-      "en": "Enable Indicator TS · Williams %R (14) in the chart menu. This standalone check prints −25.",
-      "ru": "В меню графика включите Indicator TS · Williams %R (14). Этот пример выводит −25."
+      "en": "Enable the Indicator TS lines in the chart menu. Vortex and Chandelier Exit have separate switches for each direction. The example prints all 11 values in menu order. With stream and aiEnabled support, baseContext.pluginIndicators and the AI gate receive values independently of chart visibility.",
+      "ru": "В меню графика выберите линии с пометкой Indicator TS. У Vortex и Chandelier Exit каждое направление включается отдельно. Пример выводит 11 значений в порядке меню. В сборках с поддержкой stream и aiEnabled значения попадают в baseContext.pluginIndicators и фильтр ИИ независимо от видимости линий."
     },
-    "example": "node --input-type=module <<'JS'\nimport { williamsR } from '@tradejs/plugin-indicatorts';\nconst bars = Array.from({length: 14}, () => ({high: 120, low: 100, close: 115}));\nconsole.log(williamsR(bars));\nJS",
+    "example": "node --input-type=module <<'JS'\nimport {\n  williamsR, choppinessIndex, chaikinMoneyFlow, ulcerIndex,\n  kama, connorsRsi, vortex, schaffTrendCycle, chandelierExit,\n} from '@tradejs/plugin-indicatorts';\n\nconst bars = Array.from({length: 102}, (_, i) => ({\n  high: 101 + i, low: 99 + i, close: 100 + i, volume: 2,\n}));\nconst vi = vortex(bars);\nconst exit = chandelierExit(bars);\nconst values = [\n  williamsR(bars), choppinessIndex(bars), chaikinMoneyFlow(bars), ulcerIndex(bars),\n  kama(bars), connorsRsi(bars), vi.plus, vi.minus, schaffTrendCycle(bars),\n  exit.long, exit.short,\n];\nconsole.log(values.map(x => x.toFixed(2)).join(' '));\nJS",
     "limit": {
-      "en": "The lines at −20 and −80 are visual references. This indicator never submits orders. The caller supplies candles in chronological order.",
-      "ru": "Линии −20 и −80 служат ориентирами. Индикатор не выставляет заявки. Передавайте свечи в хронологическом порядке."
+      "en": "Supply candles oldest first. The first point needs 11 to 102 candles depending on the indicator. Recursive calculations depend on the available history. Chandelier Exit only draws levels. The plugin places no orders.",
+      "ru": "Передавайте свечи от старых к новым. Для первой точки нужно от 11 до 102 свечей в зависимости от индикатора. Результат сглаживания зависит от доступной истории. Chandelier Exit показывает уровни на графике. Плагин не выставляет заявки."
     }
   }
 }

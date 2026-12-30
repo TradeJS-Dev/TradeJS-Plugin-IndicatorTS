@@ -1,64 +1,219 @@
 import { defineIndicatorPlugin } from '@tradejs/core/config';
-import type { Candle, IndicatorPluginEntry } from '@tradejs/types';
-import { willr } from 'indicatorts';
+import type { IndicatorPluginEntry } from '@tradejs/types';
+import {
+  williamsPeriod,
+  chopPeriod,
+  cmfPeriod,
+  ulcerPeriod,
+  kamaConfig,
+  connorsConfig,
+  stcConfig,
+  vortexPeriod,
+  chandelierPeriod,
+} from './indicators';
+import { chartValue, indicatorStream } from './streaming';
 
-const period = 14;
-const key = 'indicatorTsWilliamsR14';
-type Bar = Pick<Candle, 'high' | 'low' | 'close'>;
+type LineEntry = IndicatorPluginEntry & {
+  aiEnabled: true;
+  stream: typeof indicatorStream;
+};
+export {
+  williamsR,
+  chandelierExit,
+  vortex,
+  schaffTrendCycle,
+  connorsRsi,
+  choppinessIndex,
+  chaikinMoneyFlow,
+  ulcerIndex,
+  kama,
+} from './indicators';
 
-export function williamsR(data: readonly Bar[]): number | null {
-  if (data.length < period) return null;
-  const window = data.slice(-period);
-  const highs: number[] = [],
-    lows: number[] = [],
-    closes: number[] = [];
-  for (const { high, low, close } of window) {
-    if (
-      ![high, low, close].every(Number.isFinite) ||
-      low > close ||
-      close > high
-    )
-      return null;
-    highs.push(high);
-    lows.push(low);
-    closes.push(close);
-  }
-  const value = willr(highs, lows, closes, { period }).at(-1);
-  return value != null && Number.isFinite(value) ? value : null;
-}
-
-export const indicatorEntries: IndicatorPluginEntry[] = [
-  {
+function lineIndicator({
+  key,
+  name,
+  periods,
+  paneId,
+  minHeight = 120,
+  unit,
+  color,
+  title = `(${periods.join(', ')}) `,
+  guides = [],
+}: {
+  key: string;
+  name: string;
+  periods: number[];
+  paneId?: string;
+  minHeight?: number;
+  unit: 'percent' | 'index' | 'ratio' | 'price';
+  color: string;
+  title?: string;
+  guides?: ['Upper' | 'Lower' | 'Zero', number][];
+}): LineEntry {
+  const price = unit === 'price';
+  return {
     indicator: {
       id: key,
-      label: 'Indicator TS · Williams %R (14)',
-      periods: [period],
+      label: `Indicator TS · ${name} (${periods.join(', ')})`,
+      periods,
       enabled: false,
     },
     historyKey: key,
-    compute: ({ data }) => williamsR(data),
+    stream: indicatorStream,
+    aiEnabled: true,
+    aiFeatures: [
+      {
+        id: price ? key + 'ToClose' : key,
+        version: 1,
+        source: 'signal',
+        path: 'additionalIndicators.baseContext.pluginIndicators.' + key,
+        ...(price && {
+          divideBy: 'additionalIndicators.baseContext.candle.close',
+        }),
+        role: 'input',
+        scope: 'target',
+        stationary: true,
+        unit: price ? 'ratio' : unit,
+        description:
+          name +
+          ' (' +
+          periods.join(', ') +
+          ')' +
+          (price ? ' divided by the decision candle close' : ''),
+      },
+    ],
+    compute: ({ data }) => chartValue(data, key),
     renderer: {
-      shortName: 'Williams %R',
-      minHeight: 120,
+      paneId,
+      shortName: name,
+      minHeight,
       figures: [
-        { key, title: '%R (14)', type: 'line', color: '#38bdf8', lineWidth: 2 },
-        {
-          key: key + 'Upper',
-          constant: -20,
-          type: 'line',
-          color: '#f59e0b',
+        { key, title, type: 'line', color, lineWidth: 2 },
+        ...guides.map(([label, constant]) => ({
+          key: key + label,
+          title: label + ' ',
+          constant,
+          type: 'line' as const,
+          color: label === 'Upper' ? '#f59e0b' : '#94a3b8',
           dashed: true,
-        },
-        {
-          key: key + 'Lower',
-          constant: -80,
-          type: 'line',
-          color: '#94a3b8',
-          dashed: true,
-        },
+        })),
       ],
     },
-  },
+  };
+}
+
+export const indicatorEntries: LineEntry[] = [
+  lineIndicator({
+    key: 'indicatorTsWilliamsR14',
+    name: 'Williams %R',
+    periods: [williamsPeriod],
+    unit: 'percent',
+    color: '#38bdf8',
+    guides: [
+      ['Upper', -20],
+      ['Lower', -80],
+    ],
+  }),
+  lineIndicator({
+    key: 'indicatorTsChop14',
+    name: 'CHOP',
+    periods: [chopPeriod],
+    unit: 'index',
+    color: '#a78bfa',
+    guides: [
+      ['Upper', 61.8],
+      ['Lower', 38.2],
+    ],
+  }),
+  lineIndicator({
+    key: 'indicatorTsCmf20',
+    name: 'CMF',
+    periods: [cmfPeriod],
+    unit: 'ratio',
+    color: '#14b8a6',
+    guides: [['Zero', 0]],
+  }),
+  lineIndicator({
+    key: 'indicatorTsUlcerIndex14',
+    name: 'Ulcer Index',
+    periods: [ulcerPeriod],
+    unit: 'percent',
+    color: '#f97316',
+    title: `(${ulcerPeriod}), % `,
+  }),
+  lineIndicator({
+    key: 'indicatorTsKama10',
+    name: 'KAMA',
+    periods: [kamaConfig.period, kamaConfig.fast, kamaConfig.slow],
+    unit: 'price',
+    color: '#fbbf24',
+    paneId: 'candle_pane',
+  }),
+  lineIndicator({
+    key: 'indicatorTsConnorsRsi',
+    name: 'Connors RSI',
+    periods: [
+      connorsConfig.rsiPeriod,
+      connorsConfig.streakRsiPeriod,
+      connorsConfig.percentRankPeriod,
+    ],
+    unit: 'index',
+    minHeight: 150,
+    color: '#60a5fa',
+    guides: [
+      ['Upper', 90],
+      ['Lower', 10],
+    ],
+  }),
+  lineIndicator({
+    key: 'indicatorTsVortexPlus14',
+    name: 'Vortex +VI',
+    periods: [vortexPeriod],
+    unit: 'ratio',
+    color: '#2dd4bf',
+    paneId: 'indicatorTsVortex14',
+  }),
+  lineIndicator({
+    key: 'indicatorTsVortexMinus14',
+    name: 'Vortex −VI',
+    periods: [vortexPeriod],
+    unit: 'ratio',
+    color: '#fb7185',
+    paneId: 'indicatorTsVortex14',
+  }),
+  lineIndicator({
+    key: 'indicatorTsStc',
+    name: 'Schaff Trend Cycle',
+    periods: [
+      stcConfig.fast,
+      stcConfig.slow,
+      stcConfig.kPeriod,
+      stcConfig.dPeriod,
+    ],
+    unit: 'index',
+    minHeight: 150,
+    color: '#c084fc',
+    guides: [
+      ['Upper', 75],
+      ['Lower', 25],
+    ],
+  }),
+  lineIndicator({
+    key: 'indicatorTsChandelierLong22',
+    name: 'Chandelier Exit Long',
+    periods: [chandelierPeriod],
+    unit: 'price',
+    color: '#22d3ee',
+    paneId: 'candle_pane',
+  }),
+  lineIndicator({
+    key: 'indicatorTsChandelierShort22',
+    name: 'Chandelier Exit Short',
+    periods: [chandelierPeriod],
+    unit: 'price',
+    color: '#f472b6',
+    paneId: 'candle_pane',
+  }),
 ];
 
 export default defineIndicatorPlugin({ indicatorEntries });
